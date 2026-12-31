@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>SR Shorts Create</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { --bg:#0f1115; --card:#1a1d24; --text:#f2f4f8; --muted:#9aa3b2; --accent:#4f8cff; --ok:#2ecc71; --err:#ff5c5c; }
+  body.light { --bg:#f4f6fa; --card:#ffffff; --text:#1b1f27; --muted:#5d6675; --accent:#2f6fed; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--text);
+         font-family:system-ui,"Noto Sans Myanmar","Padauk",sans-serif; line-height:1.6; }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  h1 { font-size:20px; margin:0; }
+  .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:12px; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:10px 16px; font-size:15px; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--muted); }
+  .ok { color:var(--ok); } .err { color:var(--err); } .muted { color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SR Shorts Create</h1>
+  <button class="ghost" id="themeBtn">🌙 / ☀️</button>
+</header>
+
+<div class="card">
+  <div id="status" class="muted">စစ်ဆေးနေပါတယ်...</div>
+</div>
+<div class="card">
+  <div class="muted">အဆင့် ၁ — ချိတ်ဆက်မှု စမ်းသပ်ခြင်း ဖြစ်ပါတယ်။ နောက်အဆင့်တွေမှာ Settings၊ OCR၊ ပုံနှင့် ဗီဒီယို လုပ်ဆောင်ချက်တွေ ထပ်ထည့်ပါမယ်။</div>
+  <br><button id="retry">ပြန်စစ်မယ်</button>
+</div>
+
+<script>
+  // n8n production webhook URL
+  const VERIFY_URL = "https://kaung825lay.app.n8n.cloud/webhook/srshorts-verify";
+
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  // Night / Light mode
+  const saved = localStorage.getItem("theme");
+  const prefersLight = tg && tg.colorScheme === "light";
+  if (saved ? saved === "light" : prefersLight) document.body.classList.add("light");
+  document.getElementById("themeBtn").onclick = () => {
+    const light = document.body.classList.toggle("light");
+    localStorage.setItem("theme", light ? "light" : "dark");
+  };
+
+  const statusEl = document.getElementById("status");
+
+  async function verify() {
+    statusEl.className = "muted";
+    statusEl.textContent = "စစ်ဆေးနေပါတယ်...";
+    if (!tg || !tg.initData) {
+      statusEl.className = "err";
+      statusEl.textContent = "Telegram ထဲက Bot ရဲ့ ခလုတ်ကနေ ဖွင့်ပါ။ Browser ကနေ တိုက်ရိုက် ဖွင့်လို့ မရပါဘူး။";
+      return;
+    }
+    try {
+      const r = await fetch(VERIFY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData: tg.initData })
+      });
+      const j = await r.json();
+      if (j.ok) {
+        statusEl.className = "ok";
+        statusEl.textContent = "မင်္ဂလာပါ " + (j.user.first_name || "") + "။ ချိတ်ဆက်မှု အောင်မြင်ပါတယ်။";
+      } else {
+        statusEl.className = "err";
+        statusEl.textContent = j.error || "အမှားတစ်ခု ဖြစ်ပါတယ်။";
+      }
+    } catch (e) {
+      statusEl.className = "err";
+      statusEl.textContent = "Server နဲ့ ချိတ်ဆက်လို့ မရပါဘူး။ ခဏနေပြီး ပြန်ကြိုးစားပါ။";
+    }
+  }
+  document.getElementById("retry").onclick = verify;
+  verify();
+</script>
+</body>
+</html>
